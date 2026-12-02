@@ -1,0 +1,23 @@
+{
+  "package": "onnxruntime",
+  "version": "1.33.0",
+  "wheel": "onnxruntime-1.33.0-cp315-cp315-win_amd64.whl",
+  "size_bytes": 16908221,
+  "sha256": "6880e7000f5527ea4902b96aeb50e64e085efc0334f4e37423dc01cce1d1da2b",
+  "python": "3.15.2",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "toolchain": {
+    "cmake": "4.5.1",
+    "ninja": "1.13.2",
+    "msvc": "Visual Studio 18 Insiders (14.50)",
+    "pybind11": "3.1.0",
+    "numpy": "2.5.5"
+  },
+  "build_flags": [
+    "Release",
+    "--enable_lto",
+    "onnxruntime_BUILD_UNIT_TESTS=OFF",
+    "onnxruntime_USE_TELEMETRY=OFF",
+    "CMAKE_POLICY_VERSION_MINIMUM=3.5"
+  ]
+}
