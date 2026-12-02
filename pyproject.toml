@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=75.0", "wheel>=0.45.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fonnx"
+version = "0.2.0"
+description = "DarbotLM FONNX: Python 3.15+ ONNX Runtime & ONNX foundation SDK, strict provider enforcement, and cp315 wheelhouse toolchain"
+readme = "README.md"
+requires-python = ">=3.15"
+license = { text = "MIT" }
+authors = [{ name = "DarbotLM" }]
+keywords = ["onnx", "onnxruntime", "python315", "cp315", "darbotlm", "inference"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy>=2.5.5",
+  "onnxruntime>=1.33.0",
+]
+
+[project.optional-dependencies]
+onnx = ["onnx>=1.24.0"]
+speech = [
+  "onnx>=1.24.0",
+  "misaki>=0.9.4",
+  "kokoro>=0.9.4",
+  "kokoro-onnx>=0.6.1",
+  "gen-audio>=0.8.0",
+]
+
+[project.scripts]
+fonnx = "fonnx.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/DarbotLM/fonnx"
+Repository = "https://github.com/DarbotLM/fonnx"
+Releases = "https://github.com/DarbotLM/fonnx/releases"
+
+[tool.setuptools.packages.find]
+where = ["src"]

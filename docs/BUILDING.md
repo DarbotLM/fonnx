@@ -1,0 +1,62 @@
+# Building FONNX Wheels for Python 3.15
+
+This guide documents the exact reproducible Windows x64 toolchain used to build DarbotLM's `py315-2026.12.02` production wheels.
+
+## Verified Toolchain
+
+| Component | Verified Version | Notes |
+| --- | --- | --- |
+| Python | CPython `3.15.2` (x64) | Native `cp315` ABI |
+| MSVC | Visual Studio 18 Insiders (`14.50`) | **Required**: VS 18 Community lacks desktop `msvcrt.lib` (ships `onecore` only) |
+| CMake | `4.5.1` | Pass `CMAKE_POLICY_VERSION_MINIMUM=3.5` for legacy bundled subprojects |
+| Ninja | `1.13.2` | Parallel native build generator |
+| pybind11 | `3.1.0` | Required in ONNX Runtime `cmake/deps.txt` & `cmake/external/pybind11.cmake` for CPython 3.15 |
+| nanobind | `3.1.0` | Required for `onnx 1.24.0` on CPython 3.15 |
+| NumPy | `2.5.5` | Built against CPython 3.15 ABI |
+
+## 1. Build `onnxruntime 1.33.0` CPU Wheel (`cp315`)
+
+Ensure `pybind11` is bumped to `3.1.0` in your ONNX Runtime source tree (`cmake/deps.txt`, `cmake/external/pybind11.cmake`), then run:
+
+```powershell
+.\scripts\build-fonnx-cpu.ps1 `
+    -OrtSource G:\onnxruntime-master\onnxruntime-master `
+    -PythonExe G:\onnxruntime-master\.venv-cp315\Scripts\python.exe `
+    -OutDir G:\dist\wheels-cp315
+```
+
+This builds with `--config Release --enable_lto --skip_tests`, `onnxruntime_BUILD_UNIT_TESTS=OFF`, and `onnxruntime_USE_TELEMETRY=OFF`, producing `onnxruntime-1.33.0-cp315-cp315-win_amd64.whl` (~16.9 MB).
+
+## 2. Build `onnxruntime-gpu` CUDA 13 + cuDNN 9 Wheel (`cp315`)
+
+On a Windows x64 node with CUDA 13.x Toolkit and cuDNN 9.x installed:
+
+```powershell
+.\build-fonnx-gpu.ps1 `
+    -OrtSource G:\onnxruntime-master\onnxruntime-master `
+    -PythonExe G:\onnxruntime-master\.venv-cp315\Scripts\python.exe `
+    -CudaHome "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.0" `
+    -CudnnHome "C:\Program Files\NVIDIA\CUDNN\v9.x" `
+    -OutDir G:\dist\wheels-cp315
+```
+
+## 3. Build `onnx 1.24.0` Wheel (`cp315`)
+
+```powershell
+.\scripts\build-onnx-cp315.ps1 `
+    -OnnxSource G:\onnx `
+    -PythonExe G:\kokoro-onnx\.venv\Scripts\python.exe `
+    -OutDir G:\dist\wheels-cp315
+```
+
+## 4. Build the `fonnx` Python SDK Wheel
+
+```powershell
+python -m build --no-isolation --outdir G:\dist\wheels-cp315
+```
+
+## 5. End-to-End Verification
+
+```powershell
+.\scripts\verify-fonnx.ps1 -PythonExe G:\kokoro-onnx\.venv\Scripts\python.exe -WheelDir G:\dist\wheels-cp315
+```
