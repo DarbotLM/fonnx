@@ -3,7 +3,7 @@
     Verify a local FONNX Python 3.15 environment and wheelhouse end-to-end.
 #>
 param(
-    [string]$PythonExe = "G:\gen-audio\.venv\Scripts\python.exe",
+    [string]$PythonExe = "G:\gen-audio\.venv-kokoro-onnx\Scripts\python.exe",
     [string]$WheelDir = "G:\dist\wheels-cp315"
 )
 
