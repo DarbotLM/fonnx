@@ -38,11 +38,12 @@ assert diag.ok, diag.errors
 session = load_session("kokoro-v1.0.onnx", provider="CPUExecutionProvider", strict=True)
 ```
 
-## `py315-2026.12.02` Production Wheels (Windows x64, CPython 3.15.2)
+## `py315-2026.12.02` Production Wheels (Windows x64, CPython 3.15.2 & Free-Threaded 3.15.2t)
 
-- **`onnxruntime-1.33.0-cp315-cp315-win_amd64.whl`** — Built from ONNX Runtime `1.33.0` with `pybind11 3.1.0`, `CMake 4.5.1`, `Ninja 1.13.2`, MSVC 18 Insiders, **LTO (`--enable_lto`)**, **telemetry disabled (`onnxruntime_USE_TELEMETRY=OFF`)**, and **C++ unit-test targets omitted (`onnxruntime_BUILD_UNIT_TESTS=OFF`)**, targeting `numpy>=2.5.5`.
-- **`onnx-1.24.0-cp315-cp315-win_amd64.whl`** — Built natively for `cp315` with `nanobind 3.1.0`, `CMake 4.5.1`, `Ninja 1.13.2`, and `numpy>=2.5.5`.
-- **`thinc-10.0.0-cp315-cp315-win_amd64.whl`** — Built natively for `cp315` against `preshed 4.0.0`, `numpy 2.5.5`, and `cython 3.3.2`.
+- **`onnxruntime-1.33.0-cp315-cp315-win_amd64.whl`** & **`onnxruntime-1.33.0-cp315-cp315t-win_amd64.whl`** — Built from ONNX Runtime `1.33.0` with `pybind11 3.1.0`, `CMake 4.5.1`, `Ninja 1.13.2`, MSVC 18 Insiders, **LTO (`--enable_lto`)**, **telemetry disabled (`onnxruntime_USE_TELEMETRY=OFF`)**, **`py::mod_gil_not_used()`** (`GIL=False` verified on `3.15.2t`), and **C++ unit-test targets omitted**, targeting `numpy>=2.5.5`.
+- **`onnx-1.24.0-cp315-cp315-win_amd64.whl`** & **`onnx-1.24.0-cp315-cp315t-win_amd64.whl`** — Built natively for both `cp315` and free-threaded `cp315t` with `nanobind 3.1.0`, `CMake 4.5.1`, `Ninja 1.13.2`, and `numpy>=2.5.5`.
+- **`ml_dtypes-0.7.0-cp315-cp315t-win_amd64.whl`** — Native free-threaded `cp315t` `ml_dtypes` wheel for `onnx 1.24.0`.
+- **`thinc-10.0.0-cp315-cp315-win_amd64.whl`** & **`spacy-3.8.20-cp315-cp315-win_amd64.whl`** — Latest Thinc `10.0.0` + spaCy `3.8.20` (`explosion/spaCy master`) compiled natively for `cp315`, unlocking full `misaki[trf]` (`trf=True`) support alongside **`curated_tokenizers-0.0.9-cp315-cp315-win_amd64.whl`**, **`curated_transformers-0.1.1-py2.py3-none-any.whl`**, and **`spacy_curated_transformers-0.3.1-py2.py3-none-any.whl`**.
 - **`sympy-1.14.0-py3-none-any.whl`** — Rebuilt with the `mpmath<1.4` upper-bound cap removed so `mpmath 1.4.1` resolves cleanly with `torch 2.15.0`.
 - **`fonnx-0.2.0-py3-none-any.whl`** — Python SDK, strict provider enforcement, wheelhouse verifier, and `fonnx` CLI.
 

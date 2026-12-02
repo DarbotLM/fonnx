@@ -4,7 +4,8 @@
 
 | Target | Status | Notes |
 | --- | --- | --- |
-| Windows 11 x64 + CPython 3.15.2 (CPU) | **Verified Production** | `onnxruntime 1.33.0` LTO wheel (`16.9 MB`), `onnx 1.24.0`, `numpy 2.5.5` |
+| Windows 11 x64 + CPython 3.15.2 (CPU, GIL-enabled `cp315`) | **Verified Production** | `onnxruntime 1.33.0` LTO (`16.9 MB`), `onnx 1.24.0`, `spacy 3.8.20` + `thinc 10.0.0`, `curated-tokenizers 0.0.9`, `numpy 2.5.5` |
+| Windows 11 x64 + CPython 3.15.2t (CPU, Free-Threaded `cp315t`, `GIL=False`) | **Verified Production** | `onnxruntime 1.33.0` LTO (`16.97 MB`, `py::mod_gil_not_used()`), `onnx 1.24.0`, `ml_dtypes 0.7.0`, `numpy 2.5.5` — `fonnx doctor` `max_abs_err=0.0` with `GIL=False` |
 | Windows 11 x64 + CPython 3.15.2 (CUDA 13 + cuDNN 9) | **Supported via `build-fonnx-gpu.ps1`** | Preserves `onnxruntime-gpu[cuda,cudnn]` parity & `preload_dlls()` |
 | Python 3.14 or older | **Not supported** | Upgrade to CPython 3.15.2 (`py315-2026.12.02`) |
 
