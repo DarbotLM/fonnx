@@ -1,5 +1,7 @@
-c7cf57ffa09159c5bac5740c6e1f26e306cc3bc98a0f372727aef1c0b24c1c50  kokoro-0.9.4-py3-none-any.whl
 436417ce8fa33bdbb3ef922c4a70d6d64a186c3733bd817181b0917fb9ed5ed7  kokoro_onnx-0.6.1-py3-none-any.whl
+c7cf57ffa09159c5bac5740c6e1f26e306cc3bc98a0f372727aef1c0b24c1c50  kokoro-0.9.4-py3-none-any.whl
 cfe9c62798022f61323ff098523a7bdb9c7efb7e930e7c74ff816d970ae9b9ea  misaki-0.9.4+py315.1-py3-none-any.whl
 9633f45624b31e56dcd016fd14024e2d2c7ab9282fdbe8884beed3573ba9269b  onnx-1.24.0-cp315-cp315-win_amd64.whl
 6880e7000f5527ea4902b96aeb50e64e085efc0334f4e37423dc01cce1d1da2b  onnxruntime-1.33.0-cp315-cp315-win_amd64.whl
+319bd33e79c97da9fc8fe5c78fb39e8389a12bf47df42b99b47f5761ce95eb67  sympy-1.14.0-py3-none-any.whl
+a6f7a2c83dc96bd1ed9967372245b193a92bae587ea9a39cf28f4ddf83022a2d  thinc-10.0.0-cp315-cp315-win_amd64.whl
