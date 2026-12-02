@@ -66,5 +66,5 @@ Download the `py315-2026.12.02` release assets from [DarbotLM/fonnx](https://git
 ```powershell
 python -m pip install --find-links .\wheels-cp315 `
     fonnx==0.2.0 onnxruntime==1.33.0 onnx==1.24.0 sympy==1.14.0 mpmath==1.4.1 `
-    misaki[en]==0.9.4+py315.1 kokoro==0.9.4 kokoro-onnx==0.6.1 gen-audio==0.8.0
+    misaki[en]==0.9.4+py315.2 kokoro==0.9.4 kokoro-onnx==0.6.1 gen-audio==0.8.0
 ```

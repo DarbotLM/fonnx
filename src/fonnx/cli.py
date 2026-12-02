@@ -107,7 +107,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "onnx==1.24.0",
                 "sympy==1.14.0",
                 "mpmath>=1.4.1",
-                "misaki[en]==0.9.4+py315.1",
+                "misaki[en]==0.9.4+py315.2",
                 "kokoro==0.9.4",
                 "kokoro-onnx==0.6.1",
                 "gen-audio==0.8.0",
