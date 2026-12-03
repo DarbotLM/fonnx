@@ -122,53 +122,132 @@ def require_provider(provider: str, *, available: Sequence[str] | None = None) -
     return provider
 
 
+DEFAULT_PROVIDER_ORDER: tuple[str, ...] = (
+    "DmlExecutionProvider",
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider",
+)
+
+
+def configure_dml_session_options(sess_options: Any) -> Any:
+    """Apply required ONNX Runtime SessionOptions for DirectML execution.
+
+    DirectML requires ``enable_mem_pattern = False`` and ``ORT_SEQUENTIAL``
+    execution mode to avoid allocator conflicts and GPU sync errors on Windows.
+    """
+    import onnxruntime as ort
+
+    sess_options.enable_mem_pattern = False
+    sess_options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    return sess_options
+
+
+def resolve_providers(
+    *,
+    provider: str | None = None,
+    providers: Sequence[str] | None = None,
+    available: Sequence[str] | None = None,
+    strict: bool = False,
+    dml_device_id: int = 0,
+    dml_disable_metacommands: bool = False,
+) -> list[str | tuple[str, dict[str, Any]]]:
+    """Resolve an ordered ONNX Runtime provider list with DirectML options.
+
+    By default (``strict=False``), prefers available hardware providers
+    (``DmlExecutionProvider`` -> ``CUDAExecutionProvider`` -> ``CPUExecutionProvider``)
+    and gracefully falls back to ``CPUExecutionProvider`` when a requested
+    accelerator is unavailable on the host. Pass ``strict=True`` to raise
+    :class:`ProviderUnavailableError` instead of falling back.
+    """
+    if provider is not None and providers is not None:
+        raise ValueError("Pass either 'provider' or 'providers', not both.")
+
+    if available is None:
+        import onnxruntime as ort
+
+        available = ort.get_available_providers()
+    avail_list = list(available)
+
+    if provider is not None:
+        requested = [provider]
+    elif providers is not None:
+        requested = list(providers)
+    else:
+        requested = [p for p in DEFAULT_PROVIDER_ORDER if p in avail_list] or ["CPUExecutionProvider"]
+
+    if strict:
+        for item in requested:
+            require_provider(item, available=avail_list)
+        chosen = list(requested)
+    else:
+        chosen = [p for p in requested if p in avail_list]
+        if "CPUExecutionProvider" in avail_list and "CPUExecutionProvider" not in chosen:
+            chosen.append("CPUExecutionProvider")
+        if not chosen:
+            chosen = avail_list[:1] or ["CPUExecutionProvider"]
+
+    formatted: list[str | tuple[str, dict[str, Any]]] = []
+    for name in chosen:
+        if name == "DmlExecutionProvider":
+            dml_opts: dict[str, Any] = {"device_id": int(dml_device_id)}
+            if dml_disable_metacommands:
+                dml_opts["disable_metacommands"] = True
+            formatted.append(("DmlExecutionProvider", dml_opts))
+        else:
+            formatted.append(name)
+    return formatted
+
+
 def load_session(
     model_path: str | Path,
     *,
     provider: str | None = None,
     providers: Sequence[str] | None = None,
-    strict: bool = True,
+    strict: bool = False,
     sess_options: Any = None,
+    dml_device_id: int = 0,
+    dml_disable_metacommands: bool = False,
     intra_op_num_threads: int | None = None,
     inter_op_num_threads: int | None = None,
 ):
-    """Create an ``onnxruntime.InferenceSession`` with strict provider checks.
+    """Create an ``onnxruntime.InferenceSession`` with DirectML & fallback support.
 
-    When ``strict=True`` (default), requesting an unavailable execution provider
-    raises :class:`ProviderUnavailableError` instead of silently falling back to CPU.
+    Defaults to graceful hardware-first selection (``strict=False``):
+    ``DmlExecutionProvider`` -> ``CUDAExecutionProvider`` -> ``CPUExecutionProvider``,
+    automatically configuring DirectML's required ``enable_mem_pattern=False``
+    and ``ORT_SEQUENTIAL`` session options when DirectML is active.
+    Pass ``strict=True`` to fail closed when a requested provider is unavailable.
     """
     import onnxruntime as ort
 
     available = ort.get_available_providers()
-    if provider is not None and providers is not None:
-        raise ValueError("Pass either 'provider' or 'providers', not both.")
+    selected = resolve_providers(
+        provider=provider,
+        providers=providers,
+        available=available,
+        strict=strict,
+        dml_device_id=dml_device_id,
+        dml_disable_metacommands=dml_disable_metacommands,
+    )
+    selected_names = [p[0] if isinstance(p, tuple) else p for p in selected]
 
-    if provider is not None:
-        selected = [require_provider(provider, available=available)] if strict else [provider]
-    elif providers is not None:
-        selected = list(providers)
-        if strict:
-            for item in selected:
-                require_provider(item, available=available)
-    else:
-        selected = ["CPUExecutionProvider"]
-
-    if "CUDAExecutionProvider" in selected:
+    if "CUDAExecutionProvider" in selected_names:
         preload_cuda_dlls(cuda=True, cudnn=True)
 
     opts = sess_options if sess_options is not None else ort.SessionOptions()
+    if "DmlExecutionProvider" in selected_names:
+        configure_dml_session_options(opts)
     if intra_op_num_threads is not None:
         opts.intra_op_num_threads = intra_op_num_threads
     if inter_op_num_threads is not None:
         opts.inter_op_num_threads = inter_op_num_threads
 
     session = ort.InferenceSession(str(model_path), sess_options=opts, providers=selected)
-    if strict:
-        active = session.get_providers()
-        if selected and selected[0] not in active:
-            raise ProviderUnavailableError(
-                f"Session failed to bind requested provider {selected[0]!r}; active providers={active}"
-            )
+    if strict and selected_names and selected_names[0] not in session.get_providers():
+        raise ProviderUnavailableError(
+            f"Session failed to bind requested provider {selected_names[0]!r}; "
+            f"active providers={session.get_providers()}"
+        )
     return session
 
 
@@ -201,21 +280,28 @@ def run_doctor(*, provider: str | None = None) -> DoctorResult:
         errors.append("onnxruntime is not importable in the active Python environment")
         return DoctorResult(False, info, None, None, tuple(errors))
 
-    target_provider = provider or ("CUDAExecutionProvider" if info.cuda_available else "CPUExecutionProvider")
-    try:
-        require_provider(target_provider, available=info.available_providers)
-    except ProviderUnavailableError as exc:
-        errors.append(str(exc))
-        return DoctorResult(False, info, None, None, tuple(errors))
+    target_provider = provider or next(
+        (p for p in DEFAULT_PROVIDER_ORDER if p in info.available_providers),
+        "CPUExecutionProvider",
+    )
+    resolved = resolve_providers(
+        provider=target_provider,
+        available=info.available_providers,
+        strict=bool(provider is not None),
+    )
+    resolved_names = [p[0] if isinstance(p, tuple) else p for p in resolved]
 
     if info.onnx_version is None:
-        return DoctorResult(len(errors) == 0, info, target_provider, None, tuple(errors))
+        return DoctorResult(len(errors) == 0, info, resolved_names[0], None, tuple(errors))
 
     try:
         import onnxruntime as ort
 
         model_bytes = _build_smoke_model_bytes()
-        sess = ort.InferenceSession(model_bytes, providers=[target_provider])
+        opts = ort.SessionOptions()
+        if "DmlExecutionProvider" in resolved_names:
+            configure_dml_session_options(opts)
+        sess = ort.InferenceSession(model_bytes, sess_options=opts, providers=resolved)
         x = np.array([[1.0, 2.5, -3.0, 4.25]], dtype=np.float32)
         expected = x * 2.0 + 1.0
         (actual,) = sess.run(["y"], {"x": x})

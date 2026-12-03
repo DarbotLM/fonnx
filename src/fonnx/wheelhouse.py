@@ -18,8 +18,8 @@ WHEELHOUSE_PACKAGES: tuple[dict[str, str], ...] = (
     {"name": "sympy", "version": "1.14.0", "repo": "DarbotLM/fonnx", "tag": DEFAULT_RELEASE_TAG},
     {"name": "misaki", "version": "0.9.4+py315.2", "repo": "DarbotLM/misaki", "tag": DEFAULT_RELEASE_TAG},
     {"name": "kokoro", "version": "0.9.4", "repo": "DarbotLM/kokoro", "tag": DEFAULT_RELEASE_TAG},
-    {"name": "kokoro-onnx", "version": "0.6.1", "repo": "DarbotLM/kokoro-onnx", "tag": DEFAULT_RELEASE_TAG},
-    {"name": "gen-audio", "version": "0.8.0", "repo": "DarbotLM/gen-audio", "tag": "v0.8.0"},
+    {"name": "kokoro-onnx", "version": "0.9.4", "repo": "DarbotLM/kokoro-onnx", "tag": "v0.9.4"},
+    {"name": "gen-audio", "version": "0.9.4", "repo": "DarbotLM/gen-audio", "tag": "v0.9.4"},
 )
 
 

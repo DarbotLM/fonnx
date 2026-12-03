@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fonnx"
-version = "0.2.0"
+version = "0.3.0"
 description = "DarbotLM FONNX: Python 3.15+ ONNX Runtime & ONNX foundation SDK, strict provider enforcement, and cp315 wheelhouse toolchain"
 readme = "README.md"
-requires-python = ">=3.15"
+requires-python = ">=3.15.2,<3.16"
 license = "MIT"
 authors = [{ name = "DarbotLM" }]
 keywords = ["onnx", "onnxruntime", "python315", "cp315", "darbotlm", "inference"]
@@ -27,6 +27,7 @@ dependencies = [
 [project.optional-dependencies]
 onnx = ["onnx>=1.24.0"]
 speech = [
+  "torch>=2.15,<3",
   "onnx>=1.24.0",
   "misaki>=0.9.4",
   "kokoro>=0.9.4",
@@ -44,3 +45,19 @@ Releases = "https://github.com/DarbotLM/fonnx/releases"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.uv]
+find-links = ["../dist/wheels-cp315"]
+environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+misaki = { path = "../misaki", editable = true }
+kokoro = { path = "../kokoro" }
+kokoro-onnx = { path = "../kokoro-onnx" }
+gen-audio = { path = "../gen-audio" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

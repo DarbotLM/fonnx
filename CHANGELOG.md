@@ -2,6 +2,14 @@
 
 All notable changes to **DarbotLM FONNX** are documented in this file.
 
+## [0.3.0] - 2026-12-02
+
+### Changed
+- Replaced mandatory fail-closed provider selection in `load_session()` with graceful hardware-first ordering (`DmlExecutionProvider` -> `CUDAExecutionProvider` -> `CPUExecutionProvider`, `strict=False` default; `strict=True` remains opt-in).
+- Added proper DirectML session configuration (`configure_dml_session_options`: `enable_mem_pattern = False`, `ORT_SEQUENTIAL`, `device_id`, `disable_metacommands`) and `resolve_providers()`.
+- Added `scripts/build-fonnx-dml.ps1` for building native `onnxruntime-directml 1.33.0` `cp315` Windows x64 wheels.
+- Updated wheelhouse catalog to `kokoro-onnx==0.9.4` and `gen-audio==0.9.4`.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
