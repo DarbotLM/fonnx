@@ -2,6 +2,13 @@
 
 All notable changes to **DarbotLM FONNX** are documented in this file.
 
+## [0.9.5] - 2026-12-03
+
+- Released the FONNX SDK and CLI for CPython 3.15.2–3.15.x and updated the Windows wheel catalog to Kokoro-ONNX 0.9.5 and Gen-Audio 0.9.5.
+- Pinned the speech profile to the published Kokoro and compatible Misaki wheels. The source lock resolves wheels from public releases and the PyTorch CPU index.
+- Native build scripts select the installed MSVC toolchain, check the target Python ABI and require a fresh wheel.
+- The CPU diagnostic now reports missing model support and errors when strict provider binding fails.
+
 ## [0.3.0] - 2026-12-02
 
 ### Changed

@@ -8,7 +8,7 @@ Upstream PyPI releases of `onnxruntime` and `onnxruntime-gpu` (`1.32.0`) do not 
 
 1. **Native `cp315` ABI wheels**: Building `onnxruntime 1.33.0` (`pybind11 3.1.0`), `onnx 1.24.0` (`nanobind 3.1.0`), `thinc 10.0.0`, and uncapped `sympy 1.14.0` directly against CPython 3.15.2 and NumPy 2.5.5.
 2. **Lean, LTO, telemetry-free production binaries**: Compiling ONNX Runtime with `--enable_lto`, `onnxruntime_USE_TELEMETRY=OFF`, and `onnxruntime_BUILD_UNIT_TESTS=OFF`, shrinking the production `cp315` CPU wheel to **16.9 MB** with full Release optimization.
-3. **Fail-closed execution provider contract (`fonnx.runtime`)**: `require_provider()` and `load_session(..., strict=True)` refuse silent CPU fallback whenever a GPU/DirectML/NPU execution provider is requested but unavailable, matching the production guarantees of `DarbotLM/kokoro-onnx` and `DarbotLM/gen-audio`.
+3. **Selectable execution providers (`fonnx.runtime`)**: `load_session()` defaults to hardware-first selection with CPU fallback. For strict operation, `require_provider()` and `load_session(..., strict=True)` refuse silent CPU fallback whenever a GPU/DirectML/NPU execution provider is requested but unavailable, matching the production guarantees of `DarbotLM/kokoro-onnx` and `DarbotLM/gen-audio`.
 4. **Verified multi-node wheelhouse (`fonnx.wheelhouse`)**: Every published wheel carries a recorded SHA-256 in `SHA256SUMS.txt` and build metadata in `provenance.json`, validated by `fonnx verify`.
 
 ## Package Layout
@@ -24,6 +24,8 @@ fonnx/
 │   └── __main__.py             # `python -m fonnx` entry point
 ├── scripts/
 │   ├── build-fonnx-cpu.ps1     # Reproducible Windows x64 cp315 CPU LTO wheel build
+│   ├── build-fonnx-dml.ps1     # Windows x64 DirectML wheel build
+│   ├── native-build.ps1        # Shared compiler discovery and exact wheel selection
 │   ├── build-onnx-cp315.ps1    # Reproducible Windows x64 cp315 onnx 1.24.0 wheel build
 │   └── verify-fonnx.ps1        # End-to-end runtime + live inference + SHA-256 verifier
 ├── build-fonnx-gpu.ps1         # Reproducible Windows x64 cp315 CUDA 13 + cuDNN 9 GPU wheel build

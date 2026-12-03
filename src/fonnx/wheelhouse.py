@@ -9,18 +9,31 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Sequence
 
-DEFAULT_RELEASE_TAG = "py315-2026.12.02"
+DEFAULT_RELEASE_TAG = "v0.9.5"
 
 WHEELHOUSE_PACKAGES: tuple[dict[str, str], ...] = (
     {"name": "onnxruntime", "version": "1.33.0", "repo": "DarbotLM/fonnx", "tag": DEFAULT_RELEASE_TAG},
     {"name": "onnx", "version": "1.24.0", "repo": "DarbotLM/fonnx", "tag": DEFAULT_RELEASE_TAG},
     {"name": "thinc", "version": "10.0.0", "repo": "DarbotLM/fonnx", "tag": DEFAULT_RELEASE_TAG},
     {"name": "sympy", "version": "1.14.0", "repo": "DarbotLM/fonnx", "tag": DEFAULT_RELEASE_TAG},
-    {"name": "misaki", "version": "0.9.4+py315.2", "repo": "DarbotLM/misaki", "tag": DEFAULT_RELEASE_TAG},
-    {"name": "kokoro", "version": "0.9.4", "repo": "DarbotLM/kokoro", "tag": DEFAULT_RELEASE_TAG},
-    {"name": "kokoro-onnx", "version": "0.9.4", "repo": "DarbotLM/kokoro-onnx", "tag": "v0.9.4"},
-    {"name": "gen-audio", "version": "0.9.4", "repo": "DarbotLM/gen-audio", "tag": "v0.9.4"},
+    {"name": "misaki", "version": "0.9.4+py315.2", "repo": "DarbotLM/misaki", "tag": "py315-2026.12.02"},
+    {"name": "kokoro", "version": "0.9.4", "repo": "DarbotLM/kokoro", "tag": "py315-2026.12.02"},
+    {"name": "kokoro-onnx", "version": "0.9.5", "repo": "DarbotLM/kokoro-onnx", "tag": "v0.9.5"},
+    {"name": "gen-audio", "version": "0.9.5", "repo": "DarbotLM/gen-audio", "tag": "v0.9.5"},
 )
+
+
+def stack_requirements(profile: str = "core") -> list[str]:
+    """Resolve install profiles from the same versions shown by ``catalog``."""
+    if profile not in ("core", "speech"):
+        raise ValueError(f"Unknown stack profile: {profile}")
+    versions = {pkg["name"]: pkg["version"] for pkg in WHEELHOUSE_PACKAGES}
+    requirements = [f"{name}=={versions[name]}" for name in ("onnxruntime", "onnx", "sympy")]
+    requirements.extend(("mpmath>=1.4.1", "numpy>=2.5.5"))
+    if profile == "speech":
+        requirements.append(f"misaki[en]=={versions['misaki']}")
+        requirements.extend(f"{name}=={versions[name]}" for name in ("kokoro", "kokoro-onnx", "gen-audio"))
+    return requirements
 
 
 @dataclass(frozen=True)
@@ -120,13 +133,7 @@ def install_stack(
     if not wdir.is_dir():
         raise FileNotFoundError(f"Wheelhouse directory not found: {wdir}")
 
-    pkgs = list(packages) if packages else [
-        "onnxruntime==1.33.0",
-        "onnx==1.24.0",
-        "sympy==1.14.0",
-        "mpmath>=1.4.1",
-        "numpy>=2.5.5",
-    ]
+    pkgs = list(packages) if packages else stack_requirements()
     cmd = [py, "-m", "pip", "install", "--find-links", str(wdir)]
     if no_index:
         cmd.append("--no-index")

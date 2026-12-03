@@ -10,7 +10,7 @@ from typing import Sequence
 
 from fonnx import __version__
 from fonnx.runtime import inspect_runtime, run_doctor
-from fonnx.wheelhouse import WHEELHOUSE_PACKAGES, install_stack, verify_wheelhouse
+from fonnx.wheelhouse import WHEELHOUSE_PACKAGES, install_stack, stack_requirements, verify_wheelhouse
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -101,21 +101,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "install":
-        pkgs = (
-            [
-                "onnxruntime==1.33.0",
-                "onnx==1.24.0",
-                "sympy==1.14.0",
-                "mpmath>=1.4.1",
-                "misaki[en]==0.9.4+py315.2",
-                "kokoro==0.9.4",
-                "kokoro-onnx==0.6.1",
-                "gen-audio==0.8.0",
-            ]
-            if args.profile == "speech"
-            else None
+        return install_stack(
+            args.wheel_dir, packages=stack_requirements(args.profile), no_index=args.no_index
         )
-        return install_stack(args.wheel_dir, packages=pkgs, no_index=args.no_index)
 
     return 2
 

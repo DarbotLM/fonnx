@@ -274,8 +274,8 @@ def run_doctor(*, provider: str | None = None) -> DoctorResult:
     info = inspect_runtime()
     errors: list[str] = []
 
-    if sys.version_info < (3, 15):
-        errors.append(f"Python >= 3.15 required for FONNX cp315 stack; active={info.python_version}")
+    if not (3, 15, 2) <= sys.version_info[:3] < (3, 16):
+        errors.append(f"CPython 3.15.2 through 3.15.x required for FONNX; active={info.python_version}")
     if info.onnxruntime_version is None:
         errors.append("onnxruntime is not importable in the active Python environment")
         return DoctorResult(False, info, None, None, tuple(errors))
@@ -284,17 +284,17 @@ def run_doctor(*, provider: str | None = None) -> DoctorResult:
         (p for p in DEFAULT_PROVIDER_ORDER if p in info.available_providers),
         "CPUExecutionProvider",
     )
-    resolved = resolve_providers(
-        provider=target_provider,
-        available=info.available_providers,
-        strict=bool(provider is not None),
-    )
-    resolved_names = [p[0] if isinstance(p, tuple) else p for p in resolved]
-
     if info.onnx_version is None:
-        return DoctorResult(len(errors) == 0, info, resolved_names[0], None, tuple(errors))
+        errors.append("onnx is required to validate and execute the diagnostic graph")
+        return DoctorResult(False, info, None, None, tuple(errors))
 
     try:
+        resolved = resolve_providers(
+            provider=target_provider,
+            available=info.available_providers,
+            strict=provider is not None,
+        )
+        resolved_names = [p[0] if isinstance(p, tuple) else p for p in resolved]
         import onnxruntime as ort
 
         model_bytes = _build_smoke_model_bytes()
@@ -302,6 +302,10 @@ def run_doctor(*, provider: str | None = None) -> DoctorResult:
         if "DmlExecutionProvider" in resolved_names:
             configure_dml_session_options(opts)
         sess = ort.InferenceSession(model_bytes, sess_options=opts, providers=resolved)
+        if provider is not None and sess.get_providers()[0] != provider:
+            raise ProviderUnavailableError(
+                f"Requested provider {provider!r}; session activated {sess.get_providers()}"
+            )
         x = np.array([[1.0, 2.5, -3.0, 4.25]], dtype=np.float32)
         expected = x * 2.0 + 1.0
         (actual,) = sess.run(["y"], {"x": x})

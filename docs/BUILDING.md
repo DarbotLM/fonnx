@@ -7,12 +7,14 @@ This guide documents the exact reproducible Windows x64 toolchain used to build 
 | Component | Verified Version | Notes |
 | --- | --- | --- |
 | Python | CPython `3.15.2` (x64) | Native `cp315` ABI |
-| MSVC | Visual Studio 18 Insiders (`14.50`) | **Required**: VS 18 Community lacks desktop `msvcrt.lib` (ships `onecore` only) |
+| MSVC | Visual Studio 18 Insiders (`14.50`) for the published native wheels | Builders discover a complete x64 compiler, headers, and desktop libraries; `-VsVars` overrides discovery |
 | CMake | `4.5.1` | Pass `CMAKE_POLICY_VERSION_MINIMUM=3.5` for legacy bundled subprojects |
 | Ninja | `1.13.2` | Parallel native build generator |
 | pybind11 | `3.1.0` | Required in ONNX Runtime `cmake/deps.txt` & `cmake/external/pybind11.cmake` for CPython 3.15 |
 | nanobind | `3.1.0` | Required for `onnx 1.24.0` on CPython 3.15 |
 | NumPy | `2.5.5` | Built against CPython 3.15 ABI |
+
+The builders use the explicitly supplied Python executable. Output selection checks the source `VERSION_NUMBER`, interpreter ABI (`cp315` or `cp315t`), Windows x64 tag, and build timestamp, so an older wheel cannot be mistaken for the new artifact. Keep build directories separate for each Python ABI.
 
 ## 1. Build `onnxruntime 1.33.0` CPU Wheel (`cp315`)
 
@@ -52,11 +54,15 @@ On a Windows x64 node with CUDA 13.x Toolkit and cuDNN 9.x installed:
 ## 4. Build the `fonnx` Python SDK Wheel
 
 ```powershell
-python -m build --no-isolation --outdir G:\dist\wheels-cp315
+uv build --out-dir dist/v0.9.5
 ```
 
 ## 5. End-to-End Verification
 
 ```powershell
-.\scripts\verify-fonnx.ps1 -PythonExe G:\kokoro-onnx\.venv\Scripts\python.exe -WheelDir G:\dist\wheels-cp315
+.\scripts\verify-fonnx.ps1 -PythonExe .\.venv\Scripts\python.exe -WheelDir .\dist\v0.9.5
 ```
+
+## DirectML
+
+Use `scripts/build-fonnx-dml.ps1` with the same `-OrtSource`, `-PythonExe`, and `-OutDir` arguments as the CPU builder. Its default build folder is separate from CPU and CUDA. Pass `-DmlPath` only when supplying an existing DirectML SDK directory. Building a provider does not prove it is available on the target machine; verify the installed wheel with `fonnx doctor --provider DmlExecutionProvider`.

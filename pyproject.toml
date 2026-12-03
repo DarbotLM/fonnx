@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=84.0", "wheel>=0.48.0"]
+requires = ["setuptools>=84.2.1", "wheel>=0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "fonnx"
-version = "0.3.0"
+version = "0.9.5"
 description = "DarbotLM FONNX: Python 3.15+ ONNX Runtime & ONNX foundation SDK, strict provider enforcement, and cp315 wheelhouse toolchain"
 readme = "README.md"
 requires-python = ">=3.15.2,<3.16"
@@ -27,19 +27,22 @@ dependencies = [
 [project.optional-dependencies]
 onnx = ["onnx>=1.24.0"]
 speech = [
+  "spacy==3.8.20",
+  "thinc==10.0.0",
+  "sympy==1.14.0",
   "torch>=2.15,<3",
   "onnx>=1.24.0",
-  "misaki>=0.9.4",
-  "kokoro>=0.9.4",
-  "kokoro-onnx>=0.6.1",
-  "gen-audio>=0.8.0",
+  "misaki[en]==0.9.4+py315.2",
+  "kokoro==0.9.4",
+  "kokoro-onnx==0.9.5",
+  "gen-audio==0.9.5",
 ]
 
 [project.scripts]
 fonnx = "fonnx.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/DarbotLM/fonnx"
+Homepage = "https://darbotlm.github.io/fonnx/"
 Repository = "https://github.com/DarbotLM/fonnx"
 Releases = "https://github.com/DarbotLM/fonnx/releases"
 
@@ -47,17 +50,27 @@ Releases = "https://github.com/DarbotLM/fonnx/releases"
 where = ["src"]
 
 [tool.uv]
-find-links = ["../dist/wheels-cp315"]
 environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
 
 [tool.uv.sources]
+onnxruntime = { index = "darbot-native" }
+onnx = { index = "darbot-native" }
+sympy = { index = "darbot-native" }
+spacy = { index = "darbot-native" }
+thinc = { index = "darbot-native" }
 torch = { index = "pytorch-cpu" }
-misaki = { path = "../misaki", editable = true }
-kokoro = { path = "../kokoro" }
-kokoro-onnx = { path = "../kokoro-onnx" }
-gen-audio = { path = "../gen-audio" }
+misaki = { url = "https://github.com/DarbotLM/misaki/releases/download/py315-2026.12.02/misaki-0.9.4%2Bpy315.2-py3-none-any.whl" }
+kokoro = { url = "https://github.com/DarbotLM/kokoro/releases/download/py315-2026.12.02/kokoro-0.9.4-py3-none-any.whl" }
+kokoro-onnx = { url = "https://github.com/DarbotLM/kokoro-onnx/releases/download/v0.9.5/kokoro_onnx-0.9.5-py3-none-any.whl" }
+gen-audio = { url = "https://github.com/DarbotLM/gen-audio/releases/download/v0.9.5/gen_audio-0.9.5-py3-none-any.whl" }
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "darbot-native"
+url = "https://github.com/DarbotLM/fonnx/releases/expanded_assets/py315-2026.12.02"
+format = "flat"
 explicit = true

@@ -16,37 +16,35 @@ param(
     [string]$OutDir = "G:\dist\wheels-cp315",
     [string]$CmakeExe = "G:\onnxruntime-master\tools-bin\cmake-4.5.1-windows-x86_64\bin\cmake.exe",
     [string]$NinjaDir = "G:\onnxruntime-master\tools-bin\ninja-1.13.2",
-    [string]$VsVars = "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvars64.bat"
+    [string]$VsVars = ""
 )
 
-$ErrorActionPreference = "Stop"
-
-foreach ($req in @($OrtSource, $PythonExe, $CmakeExe, $VsVars)) {
-    if (-not (Test-Path $req)) {
-        throw "Required path not found: $req"
-    }
+$ErrorActionPreference = 'Stop'
+$OrtSource = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OrtSource)
+$PythonExe = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PythonExe)
+$BuildDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BuildDir)
+$OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
+$CmakeExe = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CmakeExe)
+$NinjaDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($NinjaDir)
+. (Join-Path $PSScriptRoot 'native-build.ps1')
+foreach ($required in @($OrtSource)) {
+    if (-not (Test-Path -LiteralPath $required -PathType Container)) { throw "Required source/toolkit directory not found: $required" }
 }
-
+Initialize-FonnxBuildTools -PythonExe $PythonExe -CmakeExe $CmakeExe -NinjaDir $NinjaDir -VsVars $VsVars
+$wheelName = Get-FonnxWheelName -Package 'onnxruntime' -SourceRoot $OrtSource -PythonExe $PythonExe
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$pyDir = Split-Path -Parent $PythonExe
-$cmakeDir = Split-Path -Parent $CmakeExe
-
-$cmd = @(
-    "call `"$VsVars`" >nul",
-    "set `"PATH=$pyDir;$cmakeDir;$NinjaDir;!PATH!`"",
-    "cd /d `"$OrtSource`"",
-    "python tools\ci_build\build.py --build_dir `"$BuildDir`" --config Release --build_wheel --parallel --enable_lto --skip_tests --skip_pip_install --skip_submodule_sync --cmake_generator Ninja --cmake_path `"$CmakeExe`" --cmake_extra_defines CMAKE_POLICY_VERSION_MINIMUM=3.5 onnxruntime_BUILD_UNIT_TESTS=OFF onnxruntime_USE_TELEMETRY=OFF --compile_no_warning_as_error --update --build"
-) -join " && "
-
-& $env:ComSpec /v:on /c $cmd
-if ($LASTEXITCODE -ne 0) {
-    throw "FONNX CPU wheel build failed with exit code $LASTEXITCODE"
-}
-
-$whl = Get-ChildItem (Join-Path $BuildDir "Release\dist") -Filter "onnxruntime-*.whl" | Select-Object -First 1
-if (-not $whl) {
-    throw "No onnxruntime-*.whl found in $BuildDir\Release\dist"
-}
-Copy-Item -Force $whl.FullName $OutDir
-$sha = (Get-FileHash -Algorithm SHA256 $whl.FullName).Hash.ToLowerInvariant()
-Write-Host "Built FONNX CPU wheel: $($whl.Name) ($($whl.Length) bytes) SHA256=$sha"
+$buildArgs = @(
+    'tools/ci_build/build.py', '--build_dir', $BuildDir, '--config', 'Release',
+    '--build_wheel', '--parallel', '--enable_lto', '--skip_tests', '--skip_pip_install',
+    '--skip_submodule_sync', '--cmake_generator', 'Ninja', '--cmake_path', $CmakeExe,
+    '--cmake_extra_defines', 'CMAKE_POLICY_VERSION_MINIMUM=3.5',
+    'onnxruntime_BUILD_UNIT_TESTS=OFF', 'onnxruntime_USE_TELEMETRY=OFF',
+    '--compile_no_warning_as_error', '--update', '--build'
+)
+$startedAt = Get-Date
+Push-Location -LiteralPath $OrtSource
+try {
+    & $PythonExe @buildArgs
+    if ($LASTEXITCODE -ne 0) { throw "FONNX CPU wheel build failed ($LASTEXITCODE)." }
+} finally { Pop-Location }
+Complete-FonnxWheelBuild -WheelDir (Join-Path $BuildDir 'Release/dist') -WheelName $wheelName -OutDir $OutDir -StartedAt $startedAt

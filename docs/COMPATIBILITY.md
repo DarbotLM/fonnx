@@ -9,16 +9,20 @@
 | Windows 11 x64 + CPython 3.15.2 (CUDA 13 + cuDNN 9) | **Supported via `build-fonnx-gpu.ps1`** | Preserves `onnxruntime-gpu[cuda,cudnn]` parity & `preload_dlls()` |
 | Python 3.14 or older | **Not supported** | Upgrade to CPython 3.15.2 (`py315-2026.12.02`) |
 
-## Unified DarbotLM `py315-2026.12.02` Ecosystem Matrix
+## Current Source and Wheelhouse Versions
 
 | Package | Version | Repository & Tag | ABI |
 | --- | --- | --- | --- |
-| `fonnx` | `0.2.0` | [`DarbotLM/fonnx`](https://github.com/DarbotLM/fonnx/releases/tag/py315-2026.12.02) | `py3-none-any` |
-| `onnxruntime` | `1.33.0` | [`DarbotLM/fonnx@py315-2026.12.02`](https://github.com/DarbotLM/fonnx/releases/tag/py315-2026.12.02) | `cp315-win_amd64` |
-| `onnx` | `1.24.0` | [`DarbotLM/fonnx@py315-2026.12.02`](https://github.com/DarbotLM/fonnx/releases/tag/py315-2026.12.02) | `cp315-win_amd64` |
-| `thinc` | `10.0.0` | [`DarbotLM/fonnx@py315-2026.12.02`](https://github.com/DarbotLM/fonnx/releases/tag/py315-2026.12.02) | `cp315-win_amd64` |
-| `sympy` | `1.14.0` | [`DarbotLM/fonnx@py315-2026.12.02`](https://github.com/DarbotLM/fonnx/releases/tag/py315-2026.12.02) | `py3-none-any` (uncapped `mpmath>=1.4.1`) |
+| `fonnx` | `0.9.5` | [`DarbotLM/fonnx`](https://github.com/DarbotLM/fonnx) | `py3-none-any` |
+| `onnxruntime` | `1.33.0` | [`DarbotLM/fonnx@v0.9.5`](https://github.com/DarbotLM/fonnx/releases/tag/v0.9.5) | `cp315-win_amd64` |
+| `onnx` | `1.24.0` | [`DarbotLM/fonnx@v0.9.5`](https://github.com/DarbotLM/fonnx/releases/tag/v0.9.5) | `cp315-win_amd64` |
+| `thinc` | `10.0.0` | [`DarbotLM/fonnx@v0.9.5`](https://github.com/DarbotLM/fonnx/releases/tag/v0.9.5) | `cp315-win_amd64` |
+| `sympy` | `1.14.0` | [`DarbotLM/fonnx@v0.9.5`](https://github.com/DarbotLM/fonnx/releases/tag/v0.9.5) | `py3-none-any` (uncapped `mpmath>=1.4.1`) |
 | `misaki` | `0.9.4+py315.2` | [`DarbotLM/misaki@py315-2026.12.02`](https://github.com/DarbotLM/misaki/releases/tag/py315-2026.12.02) | `py3-none-any` |
 | `kokoro` | `0.9.4` | [`DarbotLM/kokoro@py315-2026.12.02`](https://github.com/DarbotLM/kokoro/releases/tag/py315-2026.12.02) | `py3-none-any` |
-| `kokoro-onnx` | `0.6.1` | [`DarbotLM/kokoro-onnx@py315-2026.12.02`](https://github.com/DarbotLM/kokoro-onnx/releases/tag/py315-2026.12.02) | `py3-none-any` |
-| `gen-audio` | `0.8.0` | [`DarbotLM/gen-audio@v0.8.0`](https://github.com/DarbotLM/gen-audio/releases/tag/v0.8.0) | `py3-none-any` + Windows x64 native |
+| `kokoro-onnx` | `0.9.5` | [`DarbotLM/kokoro-onnx@v0.9.5`](https://github.com/DarbotLM/kokoro-onnx/releases/tag/v0.9.5) | `py3-none-any` |
+| `gen-audio` | `0.9.5` | [`DarbotLM/gen-audio@v0.9.5`](https://github.com/DarbotLM/gen-audio/releases/tag/v0.9.5) | `py3-none-any` + Windows x64 native |
+
+The table lists the current source catalog; individual release tags and locally rebuilt wheel hashes can differ. The Windows CPU stack is verified locally. CUDA and DirectML require their own built wheels, installed runtimes, and provider-specific diagnostics. They are not covered by a CPU build passing.
+
+Kokoro 0.9.4 requires the exact Misaki build shown above. Standalone [Misaki 0.9.5](https://github.com/DarbotLM/misaki/releases/tag/v0.9.5) has a separate release.

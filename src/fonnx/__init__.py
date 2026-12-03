@@ -22,7 +22,7 @@ from fonnx.wheelhouse import (
     verify_wheelhouse,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.9.5"
 
 __all__ = [
     "DEFAULT_PROVIDER_ORDER",

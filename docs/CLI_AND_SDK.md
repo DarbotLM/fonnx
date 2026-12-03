@@ -21,9 +21,11 @@ Hashes every wheel in `<wheel_dir>` and verifies cryptographic SHA-256 equality 
 Lists the pinned DarbotLM Python 3.15 ecosystem packages, versions, repositories, and release tags.
 
 ### `fonnx install --wheel-dir <dir> [--profile core|speech] [--no-index]`
-Installs either the `core` ONNX stack (`onnxruntime`, `onnx`, `sympy`, `mpmath`, `numpy`) or the full `speech` stack (`misaki`, `kokoro`, `kokoro-onnx`, `gen-audio`) from a local wheelhouse.
+Uses the same package pins as `fonnx catalog`. Installs either the `core` ONNX stack (`onnxruntime`, `onnx`, `sympy`, `mpmath`, `numpy`) or the full `speech` stack (`misaki`, `kokoro`, `kokoro-onnx`, `gen-audio`) from a local wheelhouse.
 
 ## Python SDK
+
+`load_session()` defaults to hardware-first selection with CPU fallback. Set `strict=True` to require the selected provider. DirectML sessions receive the required sequential execution and memory-pattern settings. `doctor --provider NAME` always requires that provider; without `--provider`, it selects an available provider. ONNX must be installed for the live diagnostic graph.
 
 ```python
 from fonnx import inspect_runtime, load_session, require_provider, run_doctor, verify_wheelhouse
