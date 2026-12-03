@@ -26,3 +26,9 @@
 The table lists the current source catalog; individual release tags and locally rebuilt wheel hashes can differ. The Windows CPU stack is verified locally. CUDA and DirectML require their own built wheels, installed runtimes, and provider-specific diagnostics. They are not covered by a CPU build passing.
 
 Kokoro 0.9.4 requires the exact Misaki build shown above. Standalone [Misaki 0.9.5](https://github.com/DarbotLM/misaki/releases/tag/v0.9.5) has a separate release.
+
+## Speech profile verification
+
+A clean Windows CPython 3.15.2 installation of the locked speech profile passed dependency checks and imported Kokoro, Kokoro-ONNX, Gen-Audio, Misaki, spaCy, Thinc, and PyTorch CPU. FONNX’s CPU inference diagnostic returned zero numerical error.
+
+The native spaCy stack emitted a Cython runtime warning when loading `preshed.maps.PreshMap` with preshed 3.0.15. Compiled code expected a size of 32 bytes and the installed type reported 40. The successful import and inference checks do not establish binary compatibility for all spaCy operations. The standard and free-threaded core CPU profiles both passed their checks without this warning.
