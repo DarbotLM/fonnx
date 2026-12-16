@@ -1,0 +1,11 @@
+{
+  "schema": "fonnx.runtime.profiles.v1",
+  "version": "0.9.5",
+  "profiles": {
+    "amd-windows": { "priority": 0, "provider": "DmlExecutionProvider", "adapterVendor": "AMD", "requiresNodeEvidence": true },
+    "cpu-reference": { "priority": 0, "provider": "CPUExecutionProvider", "requiresNodeEvidence": true },
+    "rocm": { "priority": 1, "provider": null, "reason": "Use the isolated ROCm worker, not DirectML." },
+    "cuda": { "priority": 1, "provider": null, "reason": "Requires a CUDA-enabled runtime and verified NVIDIA execution." },
+    "npu": { "priority": 2, "provider": null, "reason": "Requires a compatible quantized graph and NPU provider." }
+  }
+}

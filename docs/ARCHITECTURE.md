@@ -1,6 +1,34 @@
 # FONNX Architecture
 
-**FONNX** (Foundry / Foundation / Forward ONNX) is DarbotLM's native **Python 3.15 (`cp315`)** ONNX Runtime & ONNX distribution, build framework, and Python SDK.
+**FONNX** owns provider selection and execution evidence. There are two independent
+ABIs: `src/Fonnx.Native` (.NET 11 / F#) and the Python 3.15 distribution.
+
+## Native Windows profile
+
+Run `.\scripts\build-fonnx-dml.ps1 -Native`. Wingen consumes the same project
+by reference. The binding version is 0.9.5; the native DirectML NuGet runtime
+is 1.24.4, distinct from the 1.33.0 Python wheel. No Python host or wheel
+loader is used on this path.
+
+`Runtime` owns a profiled session per workload. `Finish()` requires a real
+node event on the requested provider. CPU is the explicit reference profile;
+DirectML is strict unless the caller permits mixed execution. CPU node counts
+include shape/control work, and are not a percentage of elapsed time. GPU
+memory is the sampled peak of process dedicated bytes during inference, not
+shared UMA capacity. Missing counters are null. Precision lists initializer
+types, not a claim that all kernels run at that precision.
+
+Speech graph inspection is opt-in for inline models up to 1 GiB. On DirectML,
+1D ConvTranspose with explicit nonnegative end crop and no output shape or auto
+padding uses the equivalent `end_crop = pads_end - output_padding`. Adaptations
+are recorded by node name and serialized only in memory. CPU uses the original
+graph. Wingen owns speech preprocessing, signal analysis and the execution
+Bitcube; PowerTorch owns tensor generation.
+ROCm, CUDA and NPU are not providers in this Windows binding.
+`Runtime.Profiles` exposes the embedded `profiles.windows.json` capability
+catalog. Profiles without a provider reject execution rather than falling back.
+The binding resolves the DirectML device index in DXGI `EnumAdapters` order.
+`amd-windows` requires AMD vendor ID `0x1002` before model loading.
 
 ## Why FONNX Exists
 

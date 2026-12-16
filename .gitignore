@@ -6,3 +6,5 @@ dist/
 .venv/
 *.whl
 *.tar.gz
+bin/
+obj/

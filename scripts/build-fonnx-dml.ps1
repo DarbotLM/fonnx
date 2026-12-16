@@ -9,9 +9,11 @@
         -PythonExe G:\onnxruntime-master\.venv-cp315\Scripts\python.exe `
         -OutDir G:\dist\wheels-cp315
 #>
+[CmdletBinding(DefaultParameterSetName = 'Wheel')]
 param(
-    [Parameter(Mandatory = $true)][string]$OrtSource,
-    [Parameter(Mandatory = $true)][string]$PythonExe,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Native')][switch]$Native,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Wheel')][string]$OrtSource,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Wheel')][string]$PythonExe,
     [string]$BuildDir = "G:\onnxruntime-master\build-cp315-dml",
     [string]$OutDir = "G:\dist\wheels-cp315",
     [string]$DmlPath = "",
@@ -21,6 +23,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Native) {
+    dotnet build (Join-Path $PSScriptRoot '..\src\Fonnx.Native\Fonnx.Native.fsproj') -c Release
+    if ($LASTEXITCODE -ne 0) { throw "FONNX native build failed ($LASTEXITCODE)." }
+    return
+}
 $OrtSource = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OrtSource)
 $PythonExe = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PythonExe)
 $BuildDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BuildDir)
