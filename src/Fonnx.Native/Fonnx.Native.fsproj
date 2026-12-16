@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Version>0.9.5</Version>
+    <Version>3.9.1</Version>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
@@ -10,6 +10,5 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" />
     <PackageReference Include="OnnxSharp" Version="0.3.2" />
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="11.0.1" />
-    <PackageReference Include="Vortice.DXGI" Version="3.9.0" />
   </ItemGroup>
 </Project>

@@ -3,10 +3,57 @@ namespace Fonnx.Native
 open System
 open System.Diagnostics
 open System.IO
+open System.Runtime.InteropServices
 open System.Text.Json
 open Google.Protobuf
 open Microsoft.ML.OnnxRuntime
-open Vortice.DXGI
+open Microsoft.ML.OnnxRuntime.Tensors
+
+module private Dxgi =
+    [<Struct; StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)>]
+    type AdapterDesc =
+        [<MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)>]
+        val mutable Description: string
+        val mutable VendorId: uint32
+        val mutable DeviceId: uint32
+        val mutable SubSysId: uint32
+        val mutable Revision: uint32
+        val mutable DedicatedVideoMemory: unativeint
+        val mutable DedicatedSystemMemory: unativeint
+        val mutable SharedSystemMemory: unativeint
+        val mutable LuidLow: uint32
+        val mutable LuidHigh: int32
+
+    [<DllImport("dxgi.dll", ExactSpelling = true); DefaultDllImportSearchPaths(DllImportSearchPath.System32)>]
+    extern int CreateDXGIFactory1(Guid& iid, nativeint& factory)
+
+    [<UnmanagedFunctionPointer(CallingConvention.StdCall)>]
+    type EnumAdapters = delegate of nativeint * uint32 * byref<nativeint> -> int
+    [<UnmanagedFunctionPointer(CallingConvention.StdCall)>]
+    type GetDesc = delegate of nativeint * byref<AdapterDesc> -> int
+
+    let private methodAt<'T when 'T :> Delegate> (instance: nativeint) slot =
+        let table = Marshal.ReadIntPtr instance
+        Marshal.GetDelegateForFunctionPointer<'T>(Marshal.ReadIntPtr(table, slot * IntPtr.Size))
+
+    let describe index =
+        if not (OperatingSystem.IsWindows()) then invalidOp "DirectML requires Windows DXGI."
+        let mutable iid = Guid("770aae78-f26f-4dba-a829-253c83d1b387") // IDXGIFactory1
+        let mutable factory, adapter = 0n, 0n
+        Marshal.ThrowExceptionForHR(CreateDXGIFactory1(&iid, &factory))
+        try
+            // Both interfaces inherit the seven IUnknown/IDXGIObject methods.
+            // ORT indexes IDXGIFactory::EnumAdapters, not GPU preference order.
+            let hr = (methodAt<EnumAdapters> factory 7).Invoke(factory, uint32 index, &adapter)
+            if uint32 hr = 0x887A0002u then invalidArg "device" $"DXGI adapter {index} is unavailable."
+            Marshal.ThrowExceptionForHR hr
+            try
+                let mutable desc = Unchecked.defaultof<AdapterDesc>
+                // IDXGIAdapter::GetDesc follows EnumOutputs.
+                Marshal.ThrowExceptionForHR((methodAt<GetDesc> adapter 8).Invoke(adapter, &desc))
+                desc
+            finally Marshal.Release adapter |> ignore
+        finally Marshal.Release factory |> ignore
 
 type Placement =
     { RequestedProvider: string
@@ -45,13 +92,7 @@ type Runtime(modelPath: string, provider: string, device: int, allowCpuNodes: bo
         if device < 0 || (not accelerator && device <> 0) then invalidArg "device" "Invalid adapter index."
         if not accelerator then null
         else
-            // ORT DML uses EnumAdapters order, not high-performance preference order.
-            use factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>()
-            let mutable selected = Unchecked.defaultof<IDXGIAdapter>
-            if factory.EnumAdapters(uint32 device, &selected).Failure then
-                invalidArg "device" $"DXGI adapter {device} is unavailable."
-            use gpu = selected
-            let description = gpu.Description
+            let description = Dxgi.describe device
             if provider.Equals("amd-windows", StringComparison.OrdinalIgnoreCase) && description.VendorId <> 0x1002u then
                 invalidArg "device" "The amd-windows profile requires an AMD DXGI adapter."
             description.Description
@@ -182,3 +223,95 @@ type Runtime(modelPath: string, provider: string, device: int, allowCpuNodes: bo
                     ended <- true
                     File.Delete(session.EndProfiling())
             finally session.Dispose()
+
+/// A reusable single-utterance graph binding. The caller owns the profiled Runtime.
+type SpeechGraph(session: InferenceSession, vocabularyPath: string) =
+    let inputs, outputs = session.InputMetadata, session.OutputMetadata
+    let tokenName =
+        if inputs.ContainsKey "input_ids" then "input_ids"
+        elif inputs.ContainsKey "tokens" then "tokens"
+        else invalidArg "session" "Expected input_ids or tokens."
+    let waveform =
+        if outputs.ContainsKey "waveform" then "waveform"
+        elif outputs.ContainsKey "audio" then "audio"
+        elif outputs.Count = 1 then Seq.head outputs.Keys
+        else invalidArg "session" "Ambiguous waveform output."
+    let timed = outputs.ContainsKey "duration"
+    let vocabulary =
+        let config =
+            if not (String.IsNullOrWhiteSpace vocabularyPath) then File.ReadAllText vocabularyPath
+            else
+                let configs =
+                    session.ModelMetadata.CustomMetadataMap
+                    |> Seq.choose (fun pair ->
+                        if pair.Key.EndsWith("_config", StringComparison.Ordinal) || pair.Key = "config" then
+                            use doc = JsonDocument.Parse pair.Value
+                            let mutable vocab = Unchecked.defaultof<JsonElement>
+                            if doc.RootElement.ValueKind = JsonValueKind.Object &&
+                               doc.RootElement.TryGetProperty("vocab", &vocab) then Some pair.Value else None
+                        else None)
+                    |> Seq.toArray
+                match configs with
+                | [| value |] -> value
+                | _ -> invalidArg "vocabularyPath" "No unique embedded vocabulary. Supply an explicit configuration."
+        use doc = JsonDocument.Parse config
+        let result = Collections.Generic.Dictionary<char,int64>()
+        for item in doc.RootElement.GetProperty("vocab").EnumerateObject() do
+            let value = item.Value.GetInt64()
+            if item.Name.Length <> 1 || value < 0L then invalidArg "vocabularyPath" $"Invalid token {item.Name}."
+            result.Add(item.Name[0], value)
+        result
+    let tokenType = inputs[tokenName].ElementType
+    let speedType =
+        if inputs.Count <> 3 || not (inputs.ContainsKey "speed" && inputs.ContainsKey "style") then
+            invalidArg "session" "Expected token, style and speed inputs."
+        inputs["speed"].ElementType
+    let speedValue speed =
+        if not (speed >= 0.5f && speed <= 2.f) then invalidArg "speed" "Expected speed in [0.5,2]."
+        if speedType = typeof<int> || speedType = typeof<int64> then max 1.f (MathF.Round speed)
+        else speed
+
+    static member private Tensor(name, data: 'T[], shape: int[]) =
+        NamedOnnxValue.CreateFromTensor(name, DenseTensor<'T>(Memory<'T>(data), ReadOnlySpan<int>(shape)))
+
+    member _.HasDurations = timed
+    member _.Contains(symbol: char) = vocabulary.ContainsKey symbol
+    member _.EffectiveSpeed(speed: single) = speedValue speed
+
+    member _.Run(phonemes: string, style: single[], speed: single) =
+        if String.IsNullOrEmpty phonemes || phonemes.Length > 510 then invalidArg "phonemes" "Expected 1..510 symbols."
+        if style.Length <> 256 || not (Array.forall Single.IsFinite style) then invalidArg "style" "Expected 256 finite style values."
+        let padded = Array.zeroCreate<int64> (phonemes.Length + 2)
+        for i = 0 to phonemes.Length-1 do padded[i+1] <- vocabulary[phonemes[i]]
+        let shape = [|1; padded.Length|]
+        let tokens =
+            if tokenType = typeof<int64> then SpeechGraph.Tensor(tokenName, padded, shape)
+            elif tokenType = typeof<int> then SpeechGraph.Tensor(tokenName, Array.map Checked.int padded, shape)
+            else invalidArg "session" $"Unsupported token type: {tokenType}"
+        let value = speedValue speed
+        let rate =
+            if speedType = typeof<single> then SpeechGraph.Tensor("speed", [|value|], [|1|])
+            elif speedType = typeof<double> then SpeechGraph.Tensor("speed", [|float value|], [|1|])
+            elif speedType = typeof<int> then SpeechGraph.Tensor("speed", [|int value|], [|1|])
+            elif speedType = typeof<int64> then SpeechGraph.Tensor("speed", [|int64 value|], [|1|])
+            else invalidArg "session" $"Unsupported speed type: {speedType}"
+        let conditioning = SpeechGraph.Tensor("style", style, [|1;256|])
+        use results = session.Run([| tokens; conditioning; rate |])
+        let output name = results |> Seq.find (fun item -> item.Name = name)
+        let samples = (output waveform).AsTensor<single>().ToDenseTensor().Buffer.ToArray()
+        if samples.Length = 0 || not (Array.forall Single.IsFinite samples) then
+            raise (InvalidDataException "Empty or non-finite waveform.")
+        let edges =
+            if not timed then [||]
+            else
+                let durations = (output "duration").AsTensor<int64>().ToDenseTensor().Buffer.ToArray()
+                if durations.Length <> padded.Length ||
+                   Array.exists (fun n -> n < 0L || n > int64 samples.Length) durations then
+                    raise (InvalidDataException "Expected nonnegative durations including both padding tokens.")
+                let total = Array.sum durations
+                if total <= 0L then raise (InvalidDataException "Empty duration output.")
+                let mutable frames = 0L
+                Array.init (phonemes.Length+1) (fun i ->
+                    frames <- frames + durations[i]
+                    int (Math.Round(float frames * float samples.Length / float total)))
+        samples, edges

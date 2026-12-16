@@ -6,7 +6,7 @@ ABIs: `src/Fonnx.Native` (.NET 11 / F#) and the Python 3.15 distribution.
 ## Native Windows profile
 
 Run `.\scripts\build-fonnx-dml.ps1 -Native`. Wingen consumes the same project
-by reference. The binding version is 0.9.5; the native DirectML NuGet runtime
+by reference. The binding version is 3.9.1; the native DirectML NuGet runtime
 is 1.24.4, distinct from the 1.33.0 Python wheel. No Python host or wheel
 loader is used on this path.
 
@@ -27,8 +27,15 @@ Bitcube; PowerTorch owns tensor generation.
 ROCm, CUDA and NPU are not providers in this Windows binding.
 `Runtime.Profiles` exposes the embedded `profiles.windows.json` capability
 catalog. Profiles without a provider reject execution rather than falling back.
-The binding resolves the DirectML device index in DXGI `EnumAdapters` order.
+The binding calls Windows `dxgi.dll` directly and resolves the DirectML device
+index in `IDXGIFactory::EnumAdapters` order. CPU mode does not load DXGI.
 `amd-windows` requires AMD vendor ID `0x1002` before model loading.
+
+`SpeechGraph` binds an existing profiled session. It reads an explicit vocabulary
+or a unique embedded configuration, selects named waveform and duration outputs,
+and converts padded frame durations to sample boundaries. Wingen owns the
+pronunciation, voice archive, window joining and publication policy. Call
+`Runtime.Finish()` after the final window, before publishing any audio.
 
 ## Why FONNX Exists
 
