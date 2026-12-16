@@ -1,6 +1,14 @@
 # DarbotLM FONNX
 
-**FONNX** (Foundry / Foundation / Forward ONNX) is DarbotLM's native **Python 3.15 (`cp315`)** ONNX Runtime & ONNX distribution, build framework, and Python SDK/CLI.
+**FONNX** is the home of native F# ONNX execution for DarbotLM. Start with
+[Runtime.fs](src/Fonnx.Native/Runtime.fs) and the [Windows device profiles](src/Fonnx.Native/profiles.windows.json).
+
+Develop Python ONNX packages and wheels in [PONNX](https://github.com/DarbotLM/ponnx).
+Use [PowerTorch](https://github.com/DarbotLM/PowerTorch) for PowerShell automation across both projects.
+
+## Existing Python distribution
+
+The existing `fonnx` package and release assets remain available for compatibility.
 
 It provides:
 - **Installable `fonnx` Python SDK & CLI** (`fonnx info`, `fonnx doctor`, `fonnx verify`, `fonnx catalog`, `fonnx install`) with hardware-first provider selection with CPU fallback, optional strict enforcement (`require_provider`, `load_session(..., strict=True)`), and live ONNX graph self-diagnostics.
